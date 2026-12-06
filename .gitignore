@@ -1,0 +1,20 @@
+# Compiled files
+build/
+*.exe
+*.obj
+*.pdb
+*.ilk
+
+# Local VS Code configuration
+.vscode/
+
+# Python temporary files
+__pycache__/
+*.pyc
+
+# Temporary files
+*.tmp
+*.log
+
+# Windows files
+Thumbs.db
