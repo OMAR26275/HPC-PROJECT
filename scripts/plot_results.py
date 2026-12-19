@@ -41,6 +41,21 @@ summary["CommunicationOverhead"] = (
     summary["ExecutionTime"] * 100
 )
 
+# Export per-configuration summary table
+summary_table = summary.rename(columns={
+    "ExecutionTime": "MeanTime",
+    "StdDev": "StdTime",
+    "CommunicationTime": "MeanCommunication",
+    "Efficiency": "EfficiencyPercent",
+    "CommunicationOverhead": "CommunicationPercent"
+})[[
+    "MatrixSize", "Algorithm", "Workers", "MeanTime", "StdTime",
+    "MeanCommunication", "Speedup", "EfficiencyPercent", "CommunicationPercent"
+]].sort_values(["MatrixSize", "Algorithm", "Workers"])
+
+summary_table.to_csv(RESULTS / "benchmark_summary.csv", index=False)
+print("Generated: benchmark_summary.csv")
+
 algorithms = [
     "OpenMP",
     "Basic MPI",
@@ -281,6 +296,13 @@ comparison["Improvement"] = (
      comparison["Optimized Cannon"]) /
     comparison["Cannon"] * 100
 )
+
+comparison.rename(columns={"Improvement": "ImprovementPercent"})[[
+    "MatrixSize", "Workers", "ImprovementPercent"
+]].dropna().sort_values(["MatrixSize", "Workers"]).to_csv(
+    RESULTS / "cannon_comparison.csv", index=False
+)
+print("Generated: cannon_comparison.csv")
 
 plt.figure()
 

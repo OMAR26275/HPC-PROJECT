@@ -6,6 +6,7 @@
 #include <cstdlib>
 #include <omp.h>
 #include "../include/validation.h"
+#include "../include/matrix_io.h"
 
 using namespace std;
 
@@ -18,14 +19,21 @@ int main(int argc, char* argv[])
     int N = 4;
     int threads = 4;
 
-    if (argc > 1 && string(argv[1]) != "--no-validate")
-        N = atoi(argv[1]);
-
-    if (argc > 2 && string(argv[2]) != "--no-validate")
-        threads = atoi(argv[2]);
-
-    if (N <= 0 || threads <= 0)
+    if (argc > 1 && string(argv[1]) != "--no-validate" &&
+        !parsePositiveInt(argv[1], N))
+    {
+        cerr << "Error: matrix size must be a positive integer.\n"
+             << "Usage: openmp.exe [N] [threads] [--no-validate]\n";
         return 1;
+    }
+
+    if (argc > 2 && string(argv[2]) != "--no-validate" &&
+        !parsePositiveInt(argv[2], threads))
+    {
+        cerr << "Error: thread count must be a positive integer.\n"
+             << "Usage: openmp.exe [N] [threads] [--no-validate]\n";
+        return 1;
+    }
 
     vector<double> A(static_cast<size_t>(N) * N);
     vector<double> B(A.size());
@@ -87,29 +95,24 @@ int main(int argc, char* argv[])
     cout << "Execution Time: " << time << " seconds\n";
     cout << "Communication Time: 0 seconds\n";
     cout << "Checksum: " << checksum << endl;
-    
+
+    // Exit code 2 signals a failed correctness validation
+    int exitCode = 0;
+
     if (validate)
-    
     {
-    
         vector<double> reference = sequentialReference(A, B, N);
-    
-        validateResult(reference, C);
-    
+
+        if (!validateResult(reference, C))
+            exitCode = 2;
     }
 
     if (N <= 4)
     {
-        cout << "\nResult Matrix:\n";
-
-        for (int i = 0; i < N; i++)
-        {
-            for (int j = 0; j < N; j++)
-                cout << C[static_cast<size_t>(i) * N + j] << "\t";
-
-            cout << endl;
-        }
+        printMatrix("Input Matrix A", A, N);
+        printMatrix("Input Matrix B", B, N);
+        printMatrix("Result Matrix C", C, N);
     }
 
-    return 0;
+    return exitCode;
 }

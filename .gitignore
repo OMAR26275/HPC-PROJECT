@@ -4,13 +4,22 @@ build/
 *.obj
 *.pdb
 *.ilk
+*.exp
+*.lib
+*.idb
+*.iobj
+*.ipdb
 
-# Local VS Code configuration
+# Local editor / IDE configuration
 .vscode/
+.vs/
 
-# Python temporary files
+# Python temporary files and virtual environments
 __pycache__/
 *.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
 
 # Temporary files
 *.tmp
@@ -18,3 +27,4 @@ __pycache__/
 
 # Windows files
 Thumbs.db
+desktop.ini

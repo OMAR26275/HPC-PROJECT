@@ -4,6 +4,7 @@
 #include <vector>
 #include <chrono>
 #include <cstdlib>
+#include "../include/matrix_io.h"
 
 using namespace std;
 
@@ -11,11 +12,13 @@ int main(int argc, char* argv[])
 {
     int N = 4;
 
-    if (argc > 1 && string(argv[1]) != "--no-validate")
-        N = atoi(argv[1]);
-
-    if (N <= 0)
+    if (argc > 1 && string(argv[1]) != "--no-validate" &&
+        !parsePositiveInt(argv[1], N))
+    {
+        cerr << "Error: matrix size must be a positive integer.\n"
+             << "Usage: sequential.exe [N]\n";
         return 1;
+    }
 
     vector<double> A(static_cast<size_t>(N) * N);
     vector<double> B(A.size());
@@ -64,15 +67,9 @@ int main(int argc, char* argv[])
 
     if (N <= 4)
     {
-        cout << "\nResult Matrix:\n";
-
-        for (int i = 0; i < N; i++)
-        {
-            for (int j = 0; j < N; j++)
-                cout << C[static_cast<size_t>(i) * N + j] << "\t";
-
-            cout << endl;
-        }
+        printMatrix("Input Matrix A", A, N);
+        printMatrix("Input Matrix B", B, N);
+        printMatrix("Result Matrix C", C, N);
     }
 
     return 0;

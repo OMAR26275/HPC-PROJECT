@@ -6,6 +6,7 @@
 #include <cmath>
 #include <mpi.h>
 #include "../include/validation.h"
+#include "../include/matrix_io.h"
 
 using namespace std;
 
@@ -45,19 +46,43 @@ int main(int argc, char* argv[])
 
     int N = 4;
 
-    if (argc > 1 && string(argv[1]) != "--no-validate")
-        N = atoi(argv[1]);
-
-    int q = static_cast<int>(sqrt(size));
-
-    // Validate process count and matrix size
-    if (q * q != size || N <= 0 || N % q != 0)
+    if (argc > 1 && string(argv[1]) != "--no-validate" &&
+        !parsePositiveInt(argv[1], N))
     {
         if (rank == 0)
         {
-            cout << "Invalid configuration.\n";
-            cout << "Process count must be a perfect square.\n";
-            cout << "Matrix size must be divisible by grid size.\n";
+            cerr << "Error: matrix size must be a positive integer.\n"
+                 << "Usage: mpiexec -n <p> cannon.exe [N] [--no-validate]\n";
+        }
+
+        MPI_Finalize();
+        return 1;
+    }
+
+    // Round to the nearest integer to avoid floating-point truncation
+    int q = static_cast<int>(lround(sqrt(static_cast<double>(size))));
+
+    // Validate process count
+    if (q * q != size)
+    {
+        if (rank == 0)
+        {
+            cerr << "Error: process count (" << size
+                 << ") must be a perfect square (1, 4, 9, 16, ...).\n";
+        }
+
+        MPI_Finalize();
+        return 1;
+    }
+
+    // Validate matrix size
+    if (N % q != 0)
+    {
+        if (rank == 0)
+        {
+            cerr << "Error: matrix size " << N
+                 << " is not divisible by the process grid dimension ("
+                 << q << ").\n";
         }
 
         MPI_Finalize();
@@ -343,6 +368,9 @@ int main(int argc, char* argv[])
     MPI_Reduce(&communicationTime, &maxCommunicationTime, 1,
                MPI_DOUBLE, MPI_MAX, 0, grid);
 
+    // Exit code 2 signals a failed correctness validation (root process)
+    int exitCode = 0;
+
     // Display results
     if (rank == 0)
     {
@@ -366,34 +394,23 @@ int main(int argc, char* argv[])
         cout << "Checksum: " << checksum << endl;
 
         if (validate)
-
         {
-
             vector<double> reference = sequentialReference(A, B, N);
 
-            validateResult(reference, C);
-
+            if (!validateResult(reference, C))
+                exitCode = 2;
         }
 
         if (N <= 4)
         {
-            cout << "\nResult Matrix:\n";
-
-            for (int i = 0; i < N; i++)
-            {
-                for (int j = 0; j < N; j++)
-                {
-                    cout << C[static_cast<size_t>(i) * N + j]
-                         << "\t";
-                }
-
-                cout << endl;
-            }
+            printMatrix("Input Matrix A", A, N);
+            printMatrix("Input Matrix B", B, N);
+            printMatrix("Result Matrix C", C, N);
         }
     }
 
     MPI_Comm_free(&grid);
     MPI_Finalize();
 
-    return 0;
+    return exitCode;
 }

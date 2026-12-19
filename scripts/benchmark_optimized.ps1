@@ -28,4 +28,4 @@ foreach ($n in @(144,288,576,1152)) {
 }
 if ($new.Count -ne 48) { throw 'Incomplete optimized measurements.' }
 $keep + $new | Export-Csv 'results\benchmark_corrected.csv' -NoTypeInformation
-Write-Host 'Completed 48 runs. Original CSV preserved. Upload results\benchmark_corrected.csv.'
+Write-Host 'Completed 48 runs. Original CSV preserved. Final dataset saved to results\benchmark_corrected.csv.'

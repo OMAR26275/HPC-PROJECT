@@ -1,5 +1,8 @@
 $ErrorActionPreference = "Stop"
 
+# Run from the repository root regardless of the current directory
+Set-Location (Join-Path $PSScriptRoot "..")
+
 $matrixSizes = @(144, 288, 576, 1152)
 $workers = @(1, 4, 9, 16)
 $repetitions = 3
@@ -122,10 +125,21 @@ foreach ($N in $matrixSizes) {
 
     Write-Host "`n===== Matrix Size: $N =====" -ForegroundColor Yellow
 
-    # Sequential benchmark
+    # Sequential benchmark (its checksum is the reference for this size)
+    $referenceChecksum = $null
+
     for ($r = 1; $r -le $repetitions; $r++) {
 
-        $results += Invoke-Benchmark "Sequential" $N 1 $r
+        $result = Invoke-Benchmark "Sequential" $N 1 $r
+
+        if ($null -eq $referenceChecksum) {
+            $referenceChecksum = $result.Checksum
+        }
+        elseif ($result.Checksum -ne $referenceChecksum) {
+            throw "Sequential checksum changed between runs: N=$N"
+        }
+
+        $results += $result
 
         $results | Export-Csv `
             "results\benchmark_raw.csv" `
@@ -144,7 +158,14 @@ foreach ($N in $matrixSizes) {
 
             for ($r = 1; $r -le $repetitions; $r++) {
 
-                $results += Invoke-Benchmark $algorithm $N $p $r
+                $result = Invoke-Benchmark $algorithm $N $p $r
+
+                # Validation is disabled during timing, so compare checksums instead
+                if ($result.Checksum -ne $referenceChecksum) {
+                    throw "Checksum mismatch: $algorithm | N=$N | Workers=$p | got $($result.Checksum), expected $referenceChecksum"
+                }
+
+                $results += $result
 
                 # Save results after every execution
                 $results | Export-Csv `
